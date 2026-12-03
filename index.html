@@ -21,7 +21,7 @@ const SETTINGS = {
     { id: "m3", name: "費用預算執行率", unit: "%",    target: 100, red: 110, higherIsBetter: false }
   ]
 };
-const APP_VERSION = "2";
+const APP_VERSION = "3";
 /* ========================================================== */
 </script>
 <style>
@@ -43,7 +43,7 @@ const APP_VERSION = "2";
     font-size:16px;padding:10px 14px;cursor:pointer}
   #modeBar{font-size:14px;line-height:1.45;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff}
   #modeBar b{font-size:15px}
-  #modeBar.local{background:#fef3c7} #modeBar.web{background:#dbeafe} #modeBar.cloud{background:#dcfce7}
+  #modeBar.local,#modeBar.web,#modeBar.cloud{background:#f3f4f6;color:#334155}
   #errBar{display:none;background:#fee2e2;color:#991b1b;padding:8px 16px;font-size:14px}
   main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:560px;margin:0 auto}
   #summary{font-size:20px;font-weight:800;text-align:center;margin:4px 0 14px;padding:12px;border-radius:14px;background:#fff}
@@ -55,6 +55,12 @@ const APP_VERSION = "2";
   .light{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;white-space:nowrap}
   .dot{width:22px;height:22px;border-radius:50%;display:inline-block}
   .red .dot{background:var(--red)} .yellow .dot{background:var(--yellow)} .green .dot{background:var(--green)}
+  .card.red{background:#fef2f2}
+  /* 範例數字：灰色數值＋「範例」標籤＋空心燈號 */
+  .card.sample .val{color:#94a3b8}
+  .card.sample .dot{background:transparent;border:4px solid var(--muted)}
+  .card.sample.red .dot{border-color:var(--red)} .card.sample.yellow .dot{border-color:var(--yellow)} .card.sample.green .dot{border-color:var(--green)}
+  .stag{display:inline-block;font-size:14px;font-weight:800;color:#fff;background:#94a3b8;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:8px}
   .red .light{color:var(--red)} .yellow .light{color:#a16207} .green .light{color:var(--green)}
   .val{font-size:46px;font-weight:900;line-height:1.1;margin:8px 0 2px}
   .val small{font-size:20px;font-weight:700;color:var(--muted);margin-left:4px}
@@ -460,9 +466,9 @@ const APP_VERSION = "2";
         ? '<div class="who">👤 ' + esc(today.who || "（未署名）") + "　" + (today.at ? hm(new Date(today.at)) : "") + " 回報</div>"
         : '<div class="who sample">今天還沒有人回報（顯示範例數字）</div>';
       const cond = m.higherIsBetter ? "低於 " + fmt(m.red) : "高於 " + fmt(m.red);
-      html += '<div class="card '+st+'">'
+      html += '<div class="card '+st+(today.real ? '' : ' sample')+'">'
         + '<div class="ctop"><div class="cname">'+esc(m.name)+'</div><div class="light"><span class="dot"></span>'+LIGHT[st]+'</div></div>'
-        + '<div class="val">'+fmt(today.v)+'<small>'+esc(m.unit)+'</small></div>' + who
+        + '<div class="val">'+fmt(today.v)+'<small>'+esc(m.unit)+'</small>'+(today.real ? '' : '<span class="stag">範例</span>')+'</div>' + who
         + '<div class="facts"><span>🎯 目標 <b>'+fmt(m.target)+'</b></span><span>🚨 紅燈：'+cond+'</span>'
         + '<span>比昨天 <b class="'+(diff===0?"":(better?"up":"down"))+'">'+diffTxt+'</b></span></div>'
         + spark(m, pts)
