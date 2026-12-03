@@ -21,7 +21,7 @@ const SETTINGS = {
     { id: "m3", name: "費用預算執行率", unit: "%",    target: 100, red: 110, higherIsBetter: false }
   ]
 };
-const APP_VERSION = "1";
+const APP_VERSION = "2";
 /* ========================================================== */
 </script>
 <style>
@@ -70,9 +70,9 @@ const APP_VERSION = "1";
   .form label{display:block;font-weight:700;font-size:17px;margin:14px 0 6px}
   .form select,.form input{width:100%;font-size:20px;padding:12px;border:2px solid var(--line);border-radius:12px;background:#fff}
   .form .hint{font-size:13px;color:var(--muted);margin-top:4px}
-  #submitBtn{width:100%;margin-top:20px;font-size:20px;font-weight:800;padding:14px;border:0;border-radius:14px;background:var(--navy);color:#fff;cursor:pointer}
-  #submitBtn:disabled{opacity:.5}
-  #saveWhere{font-size:15px;margin-top:12px;color:var(--ink);background:#f8fafc;border-radius:10px;padding:10px}
+  #submitBtn,#reportBtn{width:100%;margin-top:20px;font-size:20px;font-weight:800;padding:14px;border:0;border-radius:14px;background:var(--navy);color:#fff;cursor:pointer}
+  #submitBtn:disabled,#reportBtn:disabled{opacity:.5}
+  #saveWhere,#saveWhere2{font-size:15px;margin-top:12px;color:var(--ink);background:#f8fafc;border-radius:10px;padding:10px}
   /* 底部分頁 */
   nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);
     padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -91,6 +91,29 @@ const APP_VERSION = "1";
   #qrUrl{font-size:12px;word-break:break-all;color:var(--muted);margin:8px 0}
   #qrHint{font-size:15px;font-weight:600;background:#f8fafc;border-radius:10px;padding:10px}
   .close{margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;font-size:16px;font-weight:700;cursor:pointer}
+  /* 主管回報 / 裁示 */
+  .form textarea{width:100%;font-size:18px;padding:12px;border:2px solid var(--line);border-radius:12px;font-family:inherit;resize:vertical}
+  h2.sec{font-size:19px;margin:22px 4px 10px}
+  .issue{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:10px solid #f97316}
+  .issue.done{border-left-color:#94a3b8}
+  .ititle{font-size:19px;font-weight:800;line-height:1.35}
+  .imeta{font-size:13px;color:var(--muted);margin:4px 0 8px}
+  .irow{font-size:15px;line-height:1.5;margin:4px 0}
+  .irow b{color:var(--muted);font-weight:700;margin-right:4px}
+  .iask{background:#fff7ed;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:16px;font-weight:600}
+  .dbtns{display:flex;gap:8px;margin-top:10px}
+  .dbtns button{flex:1;font-size:18px;font-weight:800;padding:14px 0;border:0;border-radius:12px;color:#fff;cursor:pointer}
+  .d-同意{background:var(--green)} .d-不同意{background:var(--red)} .d-再談{background:#ca8a04}
+  .dpanel{margin-top:10px;background:#f8fafc;border-radius:12px;padding:10px}
+  .dpanel textarea{width:100%;font-size:17px;padding:10px;border:2px solid var(--line);border-radius:10px;font-family:inherit}
+  .dpanel .row{display:flex;gap:8px;margin-top:8px}
+  .dpanel .row button{flex:1;font-size:17px;font-weight:700;padding:12px 0;border-radius:10px;border:0;cursor:pointer}
+  .ok{background:var(--navy);color:#fff} .cancel{background:#e2e8f0}
+  .dtag{display:inline-block;color:#fff;font-weight:800;border-radius:8px;padding:2px 10px;font-size:15px}
+  .empty{color:var(--muted);text-align:center;padding:14px;background:#fff;border-radius:14px;font-size:15px}
+  .waiting{color:#c2410c;font-weight:700}
+  .badge{display:none;background:var(--red);color:#fff;font-size:12px;font-weight:800;border-radius:999px;min-width:20px;height:20px;line-height:20px;padding:0 6px;margin-left:4px;vertical-align:2px}
+  nav button{font-size:16px}
   #updateBanner{position:fixed;top:0;left:0;right:0;background:#16a34a;color:#fff;text-align:center;font-weight:800;
     font-size:17px;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;display:none;z-index:40}
 </style>
@@ -113,6 +136,7 @@ const APP_VERSION = "1";
   <section id="viewBoard">
     <div id="summary">讀取中…</div>
     <div id="cards"></div>
+    <div id="issuesBox"></div>
   </section>
   <section id="viewInput" hidden>
     <div class="form">
@@ -127,11 +151,32 @@ const APP_VERSION = "1";
       <div id="saveWhere"></div>
     </div>
   </section>
+  <section id="viewReport" hidden>
+    <div class="form">
+      <label for="rName">回報人</label>
+      <input id="rName" type="text" maxlength="20" placeholder="例如 業務部 陳經理">
+      <label for="rTitle">一句話主旨</label>
+      <input id="rTitle" type="text" maxlength="60" placeholder="例如 大客戶要求降價 5%，要不要接？">
+      <label for="rWhat">發生什麼事</label>
+      <textarea id="rWhat" rows="3" placeholder="簡單說明經過"></textarea>
+      <label for="rImpact">影響多大</label>
+      <textarea id="rImpact" rows="2" placeholder="例如 年營收少 60 萬，但可保住 300 萬訂單"></textarea>
+      <label for="rAsk">要董事長決定什麼</label>
+      <textarea id="rAsk" rows="2" placeholder="例如 同不同意降價 5%"></textarea>
+      <label for="rDue">什麼時候要答案</label>
+      <input id="rDue" type="text" maxlength="30" placeholder="例如 今天下班前、12/5 中午">
+      <button id="reportBtn" type="button">送出給董事長</button>
+      <div id="saveWhere2"></div>
+    </div>
+    <h2 class="sec">我回報過的事</h2>
+    <div id="mineBox"></div>
+  </section>
 </main>
 
 <nav>
-  <button id="tabBoard" type="button">📊 看板</button>
+  <button id="tabBoard" type="button">📊 看板<span class="badge" id="badge"></span></button>
   <button id="tabInput" type="button">✏️ 回報數字</button>
+  <button id="tabReport" type="button">📝 主管回報</button>
 </nav>
 
 <div id="toast"></div>
@@ -140,6 +185,7 @@ const APP_VERSION = "1";
     <div class="tabs">
       <button id="qrTabBoard" type="button">看板本身</button>
       <button id="qrTabInput" type="button">回報數字</button>
+      <button id="qrTabReport" type="button">主管回報</button>
     </div>
     <div id="qrBox"></div>
     <div id="qrUrl"></div>
@@ -169,6 +215,7 @@ const APP_VERSION = "1";
   };
 
   let mode = "local", cfg = null, cfgText0 = "", readings = [], view = "board", qrWhich = "board";
+  let issues = [], mineRows = [], deciding = null;
 
   /* ---------- 小工具 ---------- */
   const pad = n => String(n).padStart(2, "0");
@@ -201,6 +248,17 @@ const APP_VERSION = "1";
   function getPref(k){ try { return lsOK ? (localStorage.getItem(k) || "") : ""; } catch(e){ return ""; } }
   function setPref(k,v){ try { if(lsOK) localStorage.setItem(k,v); } catch(e){} }
 
+  /* ---------- 主管回報：本機儲存 ---------- */
+  const ISS_KEY = "board:" + S.board + ":issues", MY_KEY = "board:" + S.board + ":myIssues";
+  const memKV = {};
+  function kvGet(k){ if(!lsOK) return memKV[k] ? JSON.parse(memKV[k]) : []; try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch(e){ return []; } }
+  function kvSet(k, v){ const s = JSON.stringify(v); if(lsOK){ try { localStorage.setItem(k, s); return; } catch(e){ lsOK = false; } } memKV[k] = s; }
+  function localIssues(){ return kvGet(ISS_KEY).slice().sort((a,b) => (b.created_at > a.created_at ? 1 : -1)).slice(0,30); }
+  function localAddIssue(row){ const a = kvGet(ISS_KEY); const r = Object.assign({ id: Date.now(), created_at: new Date().toISOString(), decision: null, decision_note: null, decided_at: null }, row); a.push(r); kvSet(ISS_KEY, a); return r; }
+  function localDecide(id, patch){ const a = kvGet(ISS_KEY); a.forEach(r => { if (String(r.id) === String(id)) Object.assign(r, patch); }); kvSet(ISS_KEY, a); }
+  function myIds(){ return kvGet(MY_KEY); }
+  function addMyId(id){ const a = myIds(); a.push(id); kvSet(MY_KEY, a); }
+
   /* ---------- 雲端（Supabase REST） ---------- */
   function sbHeaders(extra){ return Object.assign({ "apikey": cfg.supabaseKey, "Content-Type": "application/json" }, extra || {}); }
   async function cloudLoad(){
@@ -214,6 +272,28 @@ const APP_VERSION = "1";
   async function cloudAdd(row){
     const r = await fetch(cfg.supabaseUrl.replace(/\/+$/,"") + "/rest/v1/readings", {
       method: "POST", headers: sbHeaders({ "Prefer": "return=minimal" }), body: JSON.stringify(row) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+  }
+  const sbBase = () => cfg.supabaseUrl.replace(/\/+$/,"") + "/rest/v1/issues";
+  async function cloudIssues(){
+    const r = await fetch(sbBase() + "?select=*&board=eq." + encodeURIComponent(S.board) + "&order=created_at.desc&limit=30", { headers: sbHeaders(), cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }
+  async function cloudMine(ids){
+    if (!ids.length) return [];
+    const r = await fetch(sbBase() + "?select=*&board=eq." + encodeURIComponent(S.board) + "&id=in.(" + ids.map(encodeURIComponent).join(",") + ")&order=created_at.desc", { headers: sbHeaders(), cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }
+  async function cloudAddIssue(row){
+    const r = await fetch(sbBase(), { method: "POST", headers: sbHeaders({ "Prefer": "return=representation" }), body: JSON.stringify(row) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json(); return Array.isArray(j) ? j[0] : j;
+  }
+  async function cloudDecide(id, patch){
+    const r = await fetch(sbBase() + "?id=eq." + encodeURIComponent(id) + "&board=eq." + encodeURIComponent(S.board), {
+      method: "PATCH", headers: sbHeaders({ "Prefer": "return=minimal" }), body: JSON.stringify(patch) });
     if (!r.ok) throw new Error("HTTP " + r.status);
   }
 
@@ -239,6 +319,10 @@ const APP_VERSION = "1";
     bar.className = mode;
     bar.innerHTML = "<b>" + m.icon + " " + m.name + "</b>　" + esc(m.bar);
     $("saveWhere").textContent = "📍 " + m.save + (mode !== "cloud" && !lsOK ? "（這個瀏覽器不能存檔，暫存在記憶體，重新整理就會消失）" : "");
+    $("saveWhere2").textContent = "📍 " + (mode === "cloud"
+      ? "回報會存進雲端資料庫，董事長的看板 10 秒內就看得到；裁示後你重新整理就看得到結果。"
+      : "回報會存在這支手機的瀏覽器裡（localStorage），還沒接雲端，董事長的看板看不到。")
+      + (mode !== "cloud" && !lsOK ? "（這個瀏覽器不能存檔，暫存在記憶體，重新整理就會消失）" : "");
   }
 
   /* ---------- 讀資料 & 畫看板 ---------- */
@@ -249,8 +333,95 @@ const APP_VERSION = "1";
     } catch(e){
       showErr("讀取失敗：雲端資料庫暫時連不上（" + e.message + "），10 秒後再試。");
     }
+    try {
+      if (mode === "cloud"){ issues = await cloudIssues(); mineRows = await cloudMine(myIds()); }
+      else { issues = localIssues(); const ids = myIds().map(String); mineRows = kvGet(ISS_KEY).filter(r => ids.indexOf(String(r.id)) >= 0).reverse(); }
+    } catch(e){
+      showErr("讀取失敗：主管回報暫時讀不到（" + e.message + "），10 秒後再試。");
+    }
     $("updated").textContent = "更新 " + hm(new Date()) + ":" + pad(new Date().getSeconds());
     renderBoard();
+    renderIssues();
+    renderMine();
+  }
+
+  /* ---------- 待裁示 / 最近裁示 ---------- */
+  const pendingList = () => issues.filter(r => r.status !== "已裁示");
+  const DCOLOR = { "同意":"var(--green)", "不同意":"var(--red)", "再談":"#ca8a04" };
+  const fmtTime = s => { if (!s) return ""; const d = new Date(s); return (d.getMonth()+1) + "/" + d.getDate() + " " + hm(d); };
+  function issueBody(r){
+    return '<div class="ititle">' + esc(r.title || "（沒有主旨）") + '</div>'
+      + '<div class="imeta">👤 ' + esc(r.reporter || "（未署名）") + "　" + fmtTime(r.created_at) + " 回報"
+      + (r.due ? '　⏰ <b style="color:#c2410c">' + esc(r.due) + ' 前要答案</b>' : "") + '</div>'
+      + (r.what ? '<div class="irow"><b>發生什麼事</b>' + esc(r.what) + '</div>' : "")
+      + (r.impact ? '<div class="irow"><b>影響多大</b>' + esc(r.impact) + '</div>' : "")
+      + (r.ask ? '<div class="iask">❓ ' + esc(r.ask) + '</div>' : "");
+  }
+  function decisionTag(r){
+    return '<span class="dtag" style="background:' + (DCOLOR[r.decision] || "#64748b") + '">' + esc(r.decision || "已裁示") + '</span>'
+      + (r.decision_note ? '　' + esc(r.decision_note) : "")
+      + (r.decided_at ? '<div class="imeta">裁示時間 ' + fmtTime(r.decided_at) + '</div>' : "");
+  }
+  function renderIssues(){
+    const n = pendingList().length;
+    const b = $("badge"); b.textContent = n; b.style.display = n ? "inline-block" : "none";
+    if (deciding) return; // 正在寫裁示補充時不重畫，避免打字被清掉
+    const pend = pendingList();
+    const done = issues.filter(r => r.status === "已裁示").sort((a,b) => String(b.decided_at||"").localeCompare(String(a.decided_at||""))).slice(0,10);
+    let h = '<h2 class="sec">📌 待你裁示（' + pend.length + '）</h2>';
+    h += pend.length ? pend.map(r => '<div class="issue" data-id="' + esc(r.id) + '">' + issueBody(r)
+        + '<div class="dbtns">' + ["同意","不同意","再談"].map(d => '<button type="button" class="d-' + d + '" data-dec="' + d + '">' + d + '</button>').join("") + '</div>'
+        + '<div class="dpanel" hidden></div></div>').join("")
+      : '<div class="empty">目前沒有待裁示的事 👍</div>';
+    h += '<h2 class="sec">🗂 最近裁示</h2>';
+    h += done.length ? done.map(r => '<div class="issue done">' + issueBody(r) + '<div class="irow">' + decisionTag(r) + '</div></div>').join("")
+      : '<div class="empty">還沒有裁示紀錄</div>';
+    $("issuesBox").innerHTML = h;
+  }
+  function openDecide(card, dec){
+    deciding = { id: card.getAttribute("data-id"), dec: dec };
+    const p = card.querySelector(".dpanel");
+    p.hidden = false;
+    p.innerHTML = '<div style="font-weight:800;margin-bottom:6px">你的裁示：<span class="dtag" style="background:' + DCOLOR[dec] + '">' + dec + '</span></div>'
+      + '<textarea rows="2" placeholder="補一句話（可不填），例如：最多降 3%，要簽兩年約"></textarea>'
+      + '<div class="row"><button type="button" class="cancel">取消</button><button type="button" class="ok">確定裁示</button></div>';
+    p.querySelector("textarea").focus();
+    p.querySelector(".cancel").onclick = () => { deciding = null; renderIssues(); };
+    p.querySelector(".ok").onclick = async (ev) => {
+      ev.target.disabled = true;
+      const patch = { status: "已裁示", decision: dec, decision_note: p.querySelector("textarea").value.trim() || null, decided_at: new Date().toISOString() };
+      try {
+        if (mode === "cloud") await cloudDecide(deciding.id, patch); else localDecide(deciding.id, patch);
+        toast(mode === "cloud" ? "已裁示：" + dec + "（主管重新整理就看得到）" : "已裁示：" + dec + "（存在這台裝置，還沒接雲端）");
+        deciding = null; refresh();
+      } catch(e){ toast("裁示失敗（" + e.message + "），請再試一次"); ev.target.disabled = false; }
+    };
+  }
+
+  /* ---------- 我回報過的事 ---------- */
+  function renderMine(){
+    $("mineBox").innerHTML = mineRows.length ? mineRows.map(r => '<div class="issue' + (r.status === "已裁示" ? " done" : "") + '">'
+        + '<div class="ititle">' + esc(r.title || "（沒有主旨）") + '</div><div class="imeta">' + fmtTime(r.created_at) + ' 送出</div>'
+        + '<div class="irow">' + (r.status === "已裁示" ? "董事長裁示：" + decisionTag(r) : '<span class="waiting">等待裁示中⋯</span>') + '</div></div>').join("")
+      : '<div class="empty">這支手機還沒有回報過事情</div>';
+  }
+  async function submitReport(){
+    const g = id => $(id).value.trim();
+    const row = { board: S.board, reporter: g("rName"), title: g("rTitle"), what: g("rWhat"), impact: g("rImpact"), ask: g("rAsk"), due: g("rDue"), status: "待裁示" };
+    if (!row.reporter) { toast("請填回報人"); return; }
+    if (!row.title) { toast("請填一句話主旨"); return; }
+    if (!row.ask) { toast("請填要董事長決定什麼"); return; }
+    setPref("board:name", row.reporter);
+    $("reportBtn").disabled = true;
+    try {
+      let saved;
+      if (mode === "cloud"){ saved = await cloudAddIssue(row); toast("已送給董事長，等待裁示"); }
+      else { saved = localAddIssue(row); toast("已存在這支手機（還沒接雲端）"); }
+      if (saved && saved.id != null) addMyId(saved.id);
+      ["rTitle","rWhat","rImpact","rAsk","rDue"].forEach(id => $(id).value = "");
+      refresh();
+    } catch(e){ toast("送出失敗（" + e.message + "），請再試一次"); }
+    $("reportBtn").disabled = false;
   }
 
   function seriesFor(mi){
@@ -299,7 +470,7 @@ const APP_VERSION = "1";
         + '</div>';
     });
     $("cards").innerHTML = html;
-    $("summary").textContent = reds ? "🚨 今天有 " + reds + " 個紅燈" : "✅ 今天沒有紅燈";
+    $("summary").textContent = (reds ? "🚨 今天有 " + reds + " 個紅燈" : "✅ 今天沒有紅燈") + "，" + pendingList().length + " 件待你裁示";
     $("summary").style.color = reds ? "var(--red)" : "var(--green)";
   }
 
@@ -330,22 +501,22 @@ const APP_VERSION = "1";
   /* ---------- 分頁 ---------- */
   function setView(v, push){
     view = v;
-    $("viewBoard").hidden = v !== "board"; $("viewInput").hidden = v !== "input";
-    $("tabBoard").classList.toggle("on", v === "board"); $("tabInput").classList.toggle("on", v === "input");
-    if (push){ try { const u = new URL(location.href); if (v === "input") u.searchParams.set("view","input"); else u.searchParams.delete("view"); history.replaceState(null, "", u.toString()); } catch(e){} }
+    $("viewBoard").hidden = v !== "board"; $("viewInput").hidden = v !== "input"; $("viewReport").hidden = v !== "report";
+    $("tabBoard").classList.toggle("on", v === "board"); $("tabInput").classList.toggle("on", v === "input"); $("tabReport").classList.toggle("on", v === "report");
+    if (push){ try { const u = new URL(location.href); if (v !== "board") u.searchParams.set("view", v); else u.searchParams.delete("view"); history.replaceState(null, "", u.toString()); } catch(e){} }
     window.scrollTo(0,0);
   }
 
   /* ---------- QR ---------- */
   function baseUrl(){ return location.href.split("#")[0].split("?")[0]; }
   function renderQR(){
-    $("qrTabBoard").classList.toggle("on", qrWhich === "board"); $("qrTabInput").classList.toggle("on", qrWhich === "input");
+    $("qrTabBoard").classList.toggle("on", qrWhich === "board"); $("qrTabInput").classList.toggle("on", qrWhich === "input"); $("qrTabReport").classList.toggle("on", qrWhich === "report");
     const okProto = isHttp || proto === "file:";
     if (!okProto){
       $("qrBox").innerHTML = '<div style="font-size:17px;font-weight:700;padding:20px">請用電腦的瀏覽器打開 index.html 再按 QR</div>';
       $("qrUrl").textContent = ""; $("qrHint").textContent = MODES[mode].qr; return;
     }
-    const url = baseUrl() + (qrWhich === "input" ? "?view=input" : "");
+    const url = baseUrl() + (qrWhich === "board" ? "" : "?view=" + qrWhich);
     $("qrUrl").textContent = url;
     $("qrHint").textContent = MODES[mode].qr;
     if (typeof qrcode !== "function"){ $("qrBox").innerHTML = '<div style="padding:20px">QR 產生器載入失敗（需要網路），請直接用上面的網址。</div>'; return; }
@@ -391,11 +562,22 @@ const APP_VERSION = "1";
     $("title").textContent = S.companyName + " 經營看板";
     $("ver").textContent = APP_VERSION;
     touchIcon(); fillForm();
-    let v = "board"; try { v = new URLSearchParams(location.search).get("view") === "input" ? "input" : "board"; } catch(e){}
+    let v = "board"; try { const q = new URLSearchParams(location.search).get("view"); v = (q === "input" || q === "report") ? q : "board"; } catch(e){}
     setView(v, false);
     $("tabBoard").onclick = () => setView("board", true);
     $("tabInput").onclick = () => setView("input", true);
+    $("tabReport").onclick = () => setView("report", true);
     $("submitBtn").onclick = submit;
+    $("reportBtn").onclick = submitReport;
+    $("rName").value = getPref("board:name");
+    $("issuesBox").addEventListener("click", e => {
+      const btn = e.target.closest("button[data-dec]"); if (!btn) return;
+      const id = btn.closest(".issue").getAttribute("data-id");
+      if (deciding){ deciding = null; renderIssues(); }
+      const card = [...$("issuesBox").querySelectorAll(".issue[data-id]")].find(c => c.getAttribute("data-id") === id);
+      if (card) openDecide(card, btn.getAttribute("data-dec"));
+    });
+    $("qrTabReport").onclick = () => { qrWhich = "report"; renderQR(); };
     $("qrBtn").onclick = () => { qrWhich = "board"; renderQR(); $("modal").style.display = "flex"; };
     $("qrTabBoard").onclick = () => { qrWhich = "board"; renderQR(); };
     $("qrTabInput").onclick = () => { qrWhich = "input"; renderQR(); };
